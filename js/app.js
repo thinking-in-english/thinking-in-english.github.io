@@ -39,7 +39,10 @@
   // ---- Static / persistent controls ---------------------------------------
 
   function wireStaticControls() {
-    document.getElementById('backBtn').addEventListener('click', APP.ui.goBack);
+    document.getElementById('backBtn').addEventListener('click', function () {
+      if (!currentScreenIsSession()) { APP.mascot.show('back'); }
+      APP.ui.goBack();
+    });
     document.getElementById('retryBtn').addEventListener('click', loadData);
 
     // Home mode cards + all data-action buttons via delegation.
@@ -140,11 +143,11 @@
         APP.ui.revealAnswer();
         break;
       case 'next':
-        APP.ui.nextQuestion();
+        APP.ui.nextQuestion('next');
         break;
       // Skip to next without revealing the answer.
       case 'skip-next':
-        APP.ui.nextQuestion();
+        APP.ui.nextQuestion('skip');
         break;
 
       // Pre-reveal Speak & Check
@@ -182,6 +185,7 @@
       // More info popup (shown only when this question has extra content)
       case 'more-info':
         APP.ui.showMoreInfo();
+        APP.mascot.show('reveal');
         break;
 
       // Return from the answer view back to the pre-reveal question state.

@@ -85,8 +85,9 @@ APP.ui = (function () {
         cancelLabel: 'Keep practicing',
         danger: true
       }).then(function (ok) {
-        if (!ok) { return; }
+        if (!ok) { APP.mascot.show('keepPracticing'); return; }
         endSessionCleanup();
+        APP.mascot.show('leftOut', { ms: 2500, big: true });
         if (navStack.length) {
           var prev = navStack.pop();
           showScreen(prev, false);
@@ -293,9 +294,12 @@ APP.ui = (function () {
     session.index = 0;
     session.revealed = false;
     session.results = {};
+    session.correctStreak = 0;
+    session.wrongStreak = 0;
     APP.state.session = session;
     showScreen('session');
     renderCurrentQuestion();
+    APP.mascot.show('start');
   }
 
   function currentQuestion() {
@@ -341,7 +345,18 @@ APP.ui = (function () {
 
     resetPreCheckUI();
     resetRecordingUI();
+    var milestone = null;
+    if (total >= 6 && s.index > 0) {
+      if (s.index === Math.floor(total / 2)) { milestone = 'halfway'; }
+      else if (s.index === total - 2) { milestone = 'almost'; }
+    }
+    var kind = milestone || pendingMascot;
+    pendingMascot = null;
+    if (kind) { APP.mascot.show(kind); } else { APP.mascot.hide(); }
   }
+
+  // Sticker to show once the next question renders (unless a milestone wins).
+  var pendingMascot = null;
 
   function revealAnswer() {
     var s = APP.state.session;
@@ -370,6 +385,7 @@ APP.ui = (function () {
     primary.dataset.action = 'next';
     var skip = document.getElementById('skipToNextBtn');
     if (skip) { skip.hidden = true; }
+    APP.mascot.show('showAnswer');
   }
 
   function isLastQuestion() {
@@ -377,7 +393,8 @@ APP.ui = (function () {
     return s && s.index >= s.questions.length - 1;
   }
 
-  function nextQuestion() {
+  /** mascotKind: optional sticker ('next' | 'skip') for the new question. */
+  function nextQuestion(mascotKind) {
     var s = APP.state.session;
     if (!s) { return; }
     // Any TTS from the current question must stop before rendering the next
@@ -389,6 +406,7 @@ APP.ui = (function () {
       return;
     }
     s.index++;
+    pendingMascot = mascotKind || null;
     renderCurrentQuestion();
   }
 
@@ -422,6 +440,7 @@ APP.ui = (function () {
     if (on) {
       APP.progress.markMastered(q.id);
       APP.state.session.results[q.id] = 'got';
+      APP.mascot.show('mastered');
     } else {
       APP.progress.unmarkMastered(q.id);
       delete APP.state.session.results[q.id];
@@ -459,6 +478,7 @@ APP.ui = (function () {
       skip.textContent = isLastQuestion() ? 'Finish' : 'Skip →';
     }
     resetPreCheckUI();
+    APP.mascot.show('back');
   }
 
   // ---- Completion ----------------------------------------------------------
@@ -493,6 +513,9 @@ APP.ui = (function () {
     // Keep the finished session available for "Practice Again".
     APP.state.lastSession = { mode: s.mode, title: s.title, sourceQuestions: s.questions.slice() };
     showScreen('complete');
+    var mascotEl = document.getElementById('completeMascot');
+    if (mascotEl) { mascotEl.innerHTML = APP.mascot.html('finish') || '🎉'; }
+    APP.mascot.hide();
   }
 
   function practiceAgain() {
@@ -532,6 +555,7 @@ APP.ui = (function () {
       show('[data-action="play-recording"]', false);
       show('[data-action="stop-record"]', true);
       document.getElementById('recStatus').hidden = false;
+      APP.mascot.show('record', { sticky: true });
     }).catch(function () {
       document.getElementById('recWarn').hidden = false;
     });
@@ -539,6 +563,7 @@ APP.ui = (function () {
 
   function onRecordStop() {
     APP.recorder.stop().then(function () {
+      APP.mascot.hide();
       show('[data-action="stop-record"]', false);
       document.getElementById('recStatus').hidden = true;
       show('[data-action="play-recording"]', true);
@@ -598,6 +623,7 @@ APP.ui = (function () {
       if (!prompt.isConnected) { return; }
       prompt.textContent = '🎙️ Speak the English sentence now.';
       btn.textContent = '🎧 Listening…';
+      APP.mascot.show('listening', { sticky: true });
     }
 
     // Live feedback while talking: show what's been heard, plus a bar that
@@ -638,6 +664,7 @@ APP.ui = (function () {
         }
       })
       .catch(function (err) {
+        APP.mascot.hide();
         btn.disabled = false;
         btn.textContent = '🎤 Try Again';
         box.className = 'sr-result miss';
@@ -695,6 +722,10 @@ APP.ui = (function () {
       missLine +
       '<div style="margin-top:6px;font-weight:600">Correct answer: ' + escapeHtml(q.english) + '</div>' +
       hint;
+    var s = APP.state.session;
+    s.wrongStreak = 0;
+    s.correctStreak++;
+    APP.mascot.show('correct', { level: s.correctStreak, big: s.correctStreak >= 5 });
   }
 
   function renderPreCheckFeedback(r) {
@@ -708,6 +739,10 @@ APP.ui = (function () {
       '<div class="sr-head">' + head + '</div>' +
       '<div>' + r.matchedCount + ' / ' + r.expectedCount + ' expected words recognized.</div>' +
       (heard ? '<div style="margin-top:6px;font-size:13px">Heard: "<em>' + escapeHtml(heard) + '</em>"</div>' : '');
+    var s = APP.state.session;
+    s.correctStreak = 0;
+    s.wrongStreak++;
+    APP.mascot.show('wrong', { level: s.wrongStreak });
   }
 
   // ---- Small DOM helpers ---------------------------------------------------

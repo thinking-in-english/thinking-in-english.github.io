@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -6,8 +6,8 @@
   <meta http-equiv="Cache-Control" content="no-store">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Think in English — Build Natural English Responses</title>
-  <link rel="stylesheet" href="css/styles.css?v=46">
+  <title>Think in English � Build Natural English Responses</title>
+  <link rel="stylesheet" href="css/styles.css?v=47">
 </head>
 <body>
   <div id="app">
@@ -22,8 +22,9 @@
 
       <section class="screen" id="screen-loading" data-screen="loading">
         <div class="center-block">
+          <img class="capy-loading" src="img/capy/main-capy-buddy.webp" alt="" aria-hidden="true">
           <div class="spinner" aria-hidden="true"></div>
-          <p class="muted" id="loadingText">Loading lessons…</p>
+          <p class="muted" id="loadingText">Loading lessons�</p>
         </div>
       </section>
 
@@ -37,16 +38,16 @@
       <section class="screen" id="screen-home" data-screen="home" hidden>
         <div class="hero">
           <h1 class="hero-title">Build Natural English Responses</h1>
-          <p class="hero-sub">Think • Respond • Improve</p>
+          <p class="hero-sub">Think � Respond � Improve</p>
         </div>
         <div class="mode-grid">
           <button class="mode-card" data-action="go-practice-lessons">
-            <span class="mode-emoji">🗣️</span>
+            <span class="mode-emoji">???</span>
             <span class="mode-name">Practice by Lesson</span>
             <span class="mode-desc">Practice every question in one lesson</span>
           </button>
           <button class="mode-card" data-action="go-review-setup">
-            <span class="mode-emoji">🔀</span>
+            <span class="mode-emoji">??</span>
             <span class="mode-name">Review Multiple Lessons</span>
             <span class="mode-desc">Mix questions from a range of lessons</span>
           </button>
@@ -82,7 +83,7 @@
             <div class="csel" id="reviewFromSel">
               <button type="button" class="csel-trigger">
                 <span class="csel-value"></span>
-                <span class="csel-caret">▾</span>
+                <span class="csel-caret">?</span>
               </button>
               <input type="hidden" id="reviewFrom">
             </div>
@@ -92,7 +93,7 @@
             <div class="csel" id="reviewToSel">
               <button type="button" class="csel-trigger">
                 <span class="csel-value"></span>
-                <span class="csel-caret">▾</span>
+                <span class="csel-caret">?</span>
               </button>
               <input type="hidden" id="reviewTo">
             </div>
@@ -129,14 +130,14 @@
 
         <div class="flashcard" id="flashcard">
           <button type="button" class="vi-toggle" data-action="back-to-question" id="backToQuestionBtn" hidden>
-            <span class="vi-toggle-caret">←</span>
+            <span class="vi-toggle-caret">?</span>
             <span class="vi-toggle-label">Back to question</span>
           </button>
           <p class="vi-prompt" id="viPrompt"></p>
 
           <div id="preCheckBlock">
             <div class="control-row">
-              <button class="btn btn-soft" data-action="speak-check" id="speakCheckBtn">🎤 Speak &amp; Check</button>
+              <button class="btn btn-soft" data-action="speak-check" id="speakCheckBtn">?? Speak &amp; Check</button>
             </div>
             <div class="sr-result" id="preCheckResult" hidden></div>
             <p class="warn-note" id="preCheckWarn" hidden>Speech recognition is not supported on this browser.</p>
@@ -147,21 +148,21 @@
             <p class="en-answer" id="enAnswer"></p>
 
             <div class="control-row" id="moreInfoControls" hidden>
-              <button class="btn btn-soft" data-action="more-info">💡 Read more</button>
+              <button class="btn btn-soft" data-action="more-info">?? Read more</button>
             </div>
 
             <div class="control-row" id="ttsControls">
-              <button class="btn btn-soft" data-action="listen">🔊 Listen</button>
+              <button class="btn btn-soft" data-action="listen">?? Listen</button>
             </div>
             <p class="warn-note" id="ttsWarn" hidden>Text-to-speech is not available on this device.</p>
 
             <div class="control-row" id="recControls">
-              <button class="btn btn-soft" data-action="record">🎙️ Record</button>
-              <button class="btn btn-danger" data-action="stop-record" hidden>⏹ Stop</button>
-              <button class="btn btn-soft" data-action="play-recording" hidden>▶️ Play My Recording</button>
-              <button class="btn btn-soft" data-action="record-again" hidden>🔄 Record Again</button>
+              <button class="btn btn-soft" data-action="record">??? Record</button>
+              <button class="btn btn-danger" data-action="stop-record" hidden>? Stop</button>
+              <button class="btn btn-soft" data-action="play-recording" hidden>?? Play My Recording</button>
+              <button class="btn btn-soft" data-action="record-again" hidden>?? Record Again</button>
             </div>
-            <p class="rec-status" id="recStatus" hidden>🔴 Recording…</p>
+            <p class="rec-status" id="recStatus" hidden>?? Recording�</p>
             <p class="warn-note" id="recWarn" hidden>Voice recording is not available on this device.</p>
 
             <div class="control-row assess-row">
@@ -184,7 +185,7 @@
 
       <section class="screen" id="screen-complete" data-screen="complete" hidden>
         <div class="center-block">
-          <div class="complete-emoji">🎉</div>
+          <div class="complete-emoji" id="completeMascot">??</div>
           <h2 class="screen-title">Lesson Completed!</h2>
           <p class="complete-count" id="completeCount">0 / 0 questions completed.</p>
           <div class="complete-stats" id="completeStats"></div>
@@ -195,7 +196,7 @@
 
     </main>
 
-    <button class="fab" id="settingsFab" aria-label="Settings">⚙️</button>
+    <button class="fab" id="settingsFab" aria-label="Settings">??</button>
     <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
     <aside class="drawer" id="settingsDrawer" hidden>
       <h3 class="drawer-title">Settings</h3>
@@ -212,11 +213,11 @@
         <div class="csel" id="voiceSel">
           <button type="button" class="csel-trigger">
             <span class="csel-value"></span>
-            <span class="csel-caret">▾</span>
+            <span class="csel-caret">?</span>
           </button>
           <input type="hidden" id="voiceSelect">
         </div>
-        <span class="field-hint" id="voiceHint">Tip: iOS → Settings → Accessibility → Spoken Content → Voices → download an "Enhanced" or "Premium" English voice for a more natural sound.</span>
+        <span class="field-hint" id="voiceHint">Tip: iOS ? Settings ? Accessibility ? Spoken Content ? Voices ? download an "Enhanced" or "Premium" English voice for a more natural sound.</span>
       </div>
 
       <div class="field">
@@ -234,19 +235,19 @@
         <div class="csel" id="googleVoiceSel">
           <button type="button" class="csel-trigger">
             <span class="csel-value"></span>
-            <span class="csel-caret">▾</span>
+            <span class="csel-caret">?</span>
           </button>
           <input type="hidden" id="googleVoiceSelect">
         </div>
       </div>
 
-      <button class="btn btn-outline btn-block" id="resetProgressBtn">🗑️ Reset progress</button>
+      <button class="btn btn-outline btn-block" id="resetProgressBtn">??? Reset progress</button>
       <button class="btn btn-outline btn-block" id="closeDrawerBtn">Close</button>
     </aside>
 
     <div class="modal-backdrop" id="modalBackdrop" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-        <div class="modal-icon" id="modalIcon">👋</div>
+        <div class="modal-icon" id="modalIcon">??</div>
         <h3 class="modal-title" id="modalTitle">Are you sure?</h3>
         <p class="modal-msg" id="modalMsg"></p>
         <div class="modal-actions">
@@ -258,17 +259,18 @@
 
   </div>
 
-  <script src="js/config.js?v=46"></script>
-  <script src="js/progress.js?v=46"></script>
-  <script src="js/state.js?v=46"></script>
-  <script src="js/utils.js?v=46"></script>
-  <script src="js/data.js?v=46"></script>
-  <script src="js/modal.js?v=46"></script>
-  <script src="js/csel.js?v=46"></script>
-  <script src="js/tts.js?v=46"></script>
-  <script src="js/recorder.js?v=46"></script>
-  <script src="js/speech.js?v=46"></script>
-  <script src="js/ui.js?v=46"></script>
-  <script src="js/app.js?v=46"></script>
+  <script src="js/config.js?v=47"></script>
+  <script src="js/progress.js?v=47"></script>
+  <script src="js/state.js?v=47"></script>
+  <script src="js/utils.js?v=47"></script>
+  <script src="js/data.js?v=47"></script>
+  <script src="js/modal.js?v=47"></script>
+  <script src="js/mascot.js?v=47"></script>
+  <script src="js/csel.js?v=47"></script>
+  <script src="js/tts.js?v=47"></script>
+  <script src="js/recorder.js?v=47"></script>
+  <script src="js/speech.js?v=47"></script>
+  <script src="js/ui.js?v=47"></script>
+  <script src="js/app.js?v=47"></script>
 </body>
 </html>
