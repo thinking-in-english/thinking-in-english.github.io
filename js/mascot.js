@@ -1,6 +1,7 @@
 /**
- * Mascot — shows a random Capy sticker as a brief, non-blocking toast after
- * user actions (start, correct/incorrect, finish...). Never intercepts taps.
+ * Mascot — shows a random Capy sticker in the centre of the screen after
+ * user actions (start, correct/incorrect, finish...). play() shows it before
+ * a screen change; show() is a non-blocking reaction.
  */
 (function () {
   var BASE = 'img/capy/';
@@ -46,7 +47,11 @@
     leave: ['finish-see-you-next-time']
   };
 
-  var el = null, img = null, hideTimer = 0, last = '';
+  var el = null, img = null, blocker = null, last = '';
+  var token = 0;          // bumps on every show/hide; stale timers check it
+  var playing = false;
+  var HOLD_MS = 1600;     // visible time (+ pop-in/fade ≈ 2s total)
+  var FADE_MS = 200;
 
   function ensure() {
     if (el) { return; }
@@ -55,10 +60,40 @@
     el.setAttribute('aria-hidden', 'true');
     img = document.createElement('img');
     img.alt = '';
-    img.decoding = 'async';
     el.appendChild(img);
     document.body.appendChild(el);
+    // Swallows taps while a sticker plays before an action, so the user
+    // can't trigger a second action mid-animation.
+    blocker = document.createElement('div');
+    blocker.className = 'capy-blocker';
+    blocker.hidden = true;
+    document.body.appendChild(blocker);
   }
+
+  // ---- Preloading: a sticker is only displayed once its image is decoded,
+  // so the previous sticker never flashes while the new one downloads. -------
+
+  var cache = {};
+  function load(name) {
+    if (!cache[name]) {
+      var im = new Image();
+      im.src = BASE + name + '.webp';
+      var p = im.decode ? im.decode() : new Promise(function (res, rej) { im.onload = res; im.onerror = rej; });
+      cache[name] = p.catch(function () {});
+    }
+    return cache[name];
+  }
+
+  function allNames() {
+    var names = [];
+    Object.keys(SETS).forEach(function (k) { names = names.concat(SETS[k]); });
+    Object.keys(TIERS).forEach(function (k) { TIERS[k].forEach(function (t) { names = names.concat(t); }); });
+    return names;
+  }
+
+  window.addEventListener('load', function () {
+    setTimeout(function () { allNames().forEach(load); }, 300);
+  });
 
   function pick(kind, level) {
     var list = SETS[kind];
@@ -75,28 +110,55 @@
   }
 
   /**
-   * opts.ms: visible duration (default 1800). opts.big: larger sticker.
+   * Shows a sticker in the centre of the screen. Returns a Promise that
+   * resolves once it has faded out (immediately for sticky ones).
+   * opts.ms: visible duration. opts.big: larger sticker.
    * opts.sticky: stay until the user's next interaction.
    * opts.level: streak count for escalating kinds ('correct' / 'wrong').
    */
   function show(kind, opts) {
     opts = opts || {};
     var name = pick(kind, opts.level);
-    if (!name) { return; }
+    if (!name) { return Promise.resolve(); }
     ensure();
-    clearTimeout(hideTimer);
-    img.src = BASE + name + '.webp';
-    el.classList.toggle('big', !!opts.big);
-    // Restart the pop-in animation.
+    var my = ++token;
+    // Drop whatever is on screen right away (no fade) so it can't linger.
+    el.classList.add('instant');
     el.classList.remove('show');
-    void el.offsetWidth;
-    el.classList.add('show');
-    sticky = !!opts.sticky;
-    if (!sticky) { hideTimer = setTimeout(hide, opts.ms || 1800); }
+    return load(name).then(function () {
+      if (my !== token) { return; }
+      img.src = BASE + name + '.webp';
+      el.classList.toggle('big', !!opts.big);
+      void el.offsetWidth;
+      el.classList.remove('instant');
+      el.classList.add('show');
+      sticky = !!opts.sticky;
+      if (sticky) { return; }
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          if (my === token) { el.classList.remove('show'); }
+          setTimeout(resolve, FADE_MS);
+        }, opts.ms || HOLD_MS);
+      });
+    });
+  }
+
+  /**
+   * Show a sticker on the current screen, then resolve after it disappears —
+   * callers run their action (screen change) in .then(). Taps are blocked
+   * meanwhile; a second play() while one is running is ignored.
+   */
+  function play(kind, opts) {
+    if (playing) { return new Promise(function () {}); }
+    playing = true;
+    ensure();
+    blocker.hidden = false;
+    function done() { playing = false; blocker.hidden = true; }
+    return show(kind, opts).then(done, done);
   }
 
   function hide() {
-    clearTimeout(hideTimer);
+    token++;
     sticky = false;
     if (el) { el.classList.remove('show'); }
   }
@@ -116,7 +178,7 @@
   }
 
   function onActivity() {
-    if (sticky) { hide(); }
+    if (sticky && !playing) { hide(); }
     armInactivity();
   }
 
@@ -130,7 +192,7 @@
     if (document.hidden) {
       clearTimeout(chillTimer);
       clearTimeout(idleTimer);
-    } else {
+    } else if (!playing) {
       show('leftOut', { ms: 2500, big: true });
       armInactivity();
     }
@@ -145,5 +207,5 @@
   }
 
   window.APP = window.APP || {};
-  APP.mascot = { show: show, hide: hide, html: html };
+  APP.mascot = { show: show, play: play, hide: hide, html: html };
 })();

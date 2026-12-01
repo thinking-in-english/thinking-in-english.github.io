@@ -411,13 +411,15 @@ body {
 
 /* ---- Capy mascot ---- */
 .capy-toast {
-  position: fixed; left: 50%; bottom: 84px; z-index: 120;
-  transform: translate(-50%, 20px) scale(.8); opacity: 0;
+  position: fixed; left: 50%; top: 50%; z-index: 120;
+  transform: translate(-50%, -50%) scale(.7); opacity: 0;
   pointer-events: none; transition: opacity .2s, transform .25s cubic-bezier(.3,1.6,.5,1);
 }
-.capy-toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
-.capy-toast img { display: block; width: 120px; height: auto; filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
-.capy-toast.big img { width: 180px; }
+.capy-toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.capy-toast.instant { transition: none; }
+.capy-toast img { display: block; width: min(240px, 70vw); height: auto; filter: drop-shadow(0 6px 12px rgba(0,0,0,.25)); }
+.capy-toast.big img { width: min(360px, 85vw); }
+.capy-blocker { position: fixed; inset: 0; z-index: 119; }
 .capy-inline { width: 160px; height: auto; margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .capy-toast { transition: opacity .2s; } }
 .capy-loading { width: min(260px, 70vw); height: auto; animation: capy-bob 1.6s ease-in-out infinite; }

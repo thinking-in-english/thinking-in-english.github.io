@@ -87,13 +87,14 @@ APP.ui = (function () {
       }).then(function (ok) {
         if (!ok) { APP.mascot.show('keepPracticing'); return; }
         endSessionCleanup();
-        APP.mascot.show('leftOut', { ms: 2500, big: true });
-        if (navStack.length) {
-          var prev = navStack.pop();
-          showScreen(prev, false);
-        } else {
-          goHome();
-        }
+        APP.mascot.play('leftOut').then(function () {
+          if (navStack.length) {
+            var prev = navStack.pop();
+            showScreen(prev, false);
+          } else {
+            goHome();
+          }
+        });
       });
       return;
     }
@@ -297,9 +298,10 @@ APP.ui = (function () {
     session.correctStreak = 0;
     session.wrongStreak = 0;
     APP.state.session = session;
-    showScreen('session');
-    renderCurrentQuestion();
-    APP.mascot.show('start');
+    APP.mascot.play('start').then(function () {
+      showScreen('session');
+      renderCurrentQuestion();
+    });
   }
 
   function currentQuestion() {
@@ -345,18 +347,12 @@ APP.ui = (function () {
 
     resetPreCheckUI();
     resetRecordingUI();
-    var milestone = null;
+    // Milestones react to the new question once it is on screen.
     if (total >= 6 && s.index > 0) {
-      if (s.index === Math.floor(total / 2)) { milestone = 'halfway'; }
-      else if (s.index === total - 2) { milestone = 'almost'; }
+      if (s.index === Math.floor(total / 2)) { APP.mascot.show('halfway'); }
+      else if (s.index === total - 2) { APP.mascot.show('almost'); }
     }
-    var kind = milestone || pendingMascot;
-    pendingMascot = null;
-    if (kind) { APP.mascot.show(kind); } else { APP.mascot.hide(); }
   }
-
-  // Sticker to show once the next question renders (unless a milestone wins).
-  var pendingMascot = null;
 
   function revealAnswer() {
     var s = APP.state.session;
@@ -385,7 +381,6 @@ APP.ui = (function () {
     primary.dataset.action = 'next';
     var skip = document.getElementById('skipToNextBtn');
     if (skip) { skip.hidden = true; }
-    APP.mascot.show('showAnswer');
   }
 
   function isLastQuestion() {
@@ -393,8 +388,7 @@ APP.ui = (function () {
     return s && s.index >= s.questions.length - 1;
   }
 
-  /** mascotKind: optional sticker ('next' | 'skip') for the new question. */
-  function nextQuestion(mascotKind) {
+  function nextQuestion() {
     var s = APP.state.session;
     if (!s) { return; }
     // Any TTS from the current question must stop before rendering the next
@@ -406,7 +400,6 @@ APP.ui = (function () {
       return;
     }
     s.index++;
-    pendingMascot = mascotKind || null;
     renderCurrentQuestion();
   }
 
@@ -478,7 +471,6 @@ APP.ui = (function () {
       skip.textContent = isLastQuestion() ? 'Finish' : 'Skip →';
     }
     resetPreCheckUI();
-    APP.mascot.show('back');
   }
 
   // ---- Completion ----------------------------------------------------------
@@ -555,7 +547,7 @@ APP.ui = (function () {
       show('[data-action="play-recording"]', false);
       show('[data-action="stop-record"]', true);
       document.getElementById('recStatus').hidden = false;
-      APP.mascot.show('record', { sticky: true });
+      APP.mascot.show('record');
     }).catch(function () {
       document.getElementById('recWarn').hidden = false;
     });
@@ -623,7 +615,7 @@ APP.ui = (function () {
       if (!prompt.isConnected) { return; }
       prompt.textContent = '🎙️ Speak the English sentence now.';
       btn.textContent = '🎧 Listening…';
-      APP.mascot.show('listening', { sticky: true });
+      APP.mascot.show('listening');
     }
 
     // Live feedback while talking: show what's been heard, plus a bar that

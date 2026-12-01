@@ -40,8 +40,9 @@
 
   function wireStaticControls() {
     document.getElementById('backBtn').addEventListener('click', function () {
-      if (!currentScreenIsSession()) { APP.mascot.show('back'); }
-      APP.ui.goBack();
+      // In a session the "Leave?" dialog handles its own stickers.
+      if (currentScreenIsSession()) { APP.ui.goBack(); return; }
+      APP.mascot.play('back').then(APP.ui.goBack);
     });
     document.getElementById('retryBtn').addEventListener('click', loadData);
 
@@ -138,16 +139,17 @@
         APP.ui.renderReviewSetup();
         break;
 
-      // Flashcard primary button toggles between reveal and next.
+      // Flashcard primary button toggles between reveal and next. Each of
+      // these plays its sticker first, then changes the screen.
       case 'show-answer':
-        APP.ui.revealAnswer();
+        APP.mascot.play('showAnswer').then(APP.ui.revealAnswer);
         break;
       case 'next':
-        APP.ui.nextQuestion('next');
+        APP.mascot.play('next').then(APP.ui.nextQuestion);
         break;
       // Skip to next without revealing the answer.
       case 'skip-next':
-        APP.ui.nextQuestion('skip');
+        APP.mascot.play('skip').then(APP.ui.nextQuestion);
         break;
 
       // Pre-reveal Speak & Check
@@ -184,13 +186,12 @@
 
       // More info popup (shown only when this question has extra content)
       case 'more-info':
-        APP.ui.showMoreInfo();
-        APP.mascot.show('reveal');
+        APP.mascot.play('reveal').then(APP.ui.showMoreInfo);
         break;
 
       // Return from the answer view back to the pre-reveal question state.
       case 'back-to-question':
-        APP.ui.backToQuestion();
+        APP.mascot.play('back').then(APP.ui.backToQuestion);
         break;
 
       // Completion
