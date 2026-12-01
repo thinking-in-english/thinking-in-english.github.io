@@ -420,5 +420,5 @@ body {
 .capy-toast.big img { width: 180px; }
 .capy-inline { width: 160px; height: auto; margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .capy-toast { transition: opacity .2s; } }
-.capy-loading { width: 160px; height: auto; animation: capy-bob 1.6s ease-in-out infinite; }
+.capy-loading { width: min(260px, 70vw); height: auto; animation: capy-bob 1.6s ease-in-out infinite; }
 @keyframes capy-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
