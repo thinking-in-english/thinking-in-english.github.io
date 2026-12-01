@@ -92,6 +92,14 @@ APP.speech = (function () {
         readyFired = true;
         if (readyFallbackTimer) { clearTimeout(readyFallbackTimer); readyFallbackTimer = null; }
         dbg('ready (' + why + ')');
+        // Give up if the user hasn't said anything within NO_SPEECH_MS of
+        // being told to speak.
+        if (!hasSpeech && !noSpeechTimer) {
+          noSpeechTimer = setTimeout(function () {
+            noSpeechTimer = null;
+            if (!hasSpeech) { dbg('no speech within ' + NO_SPEECH_MS + 'ms → stop'); finish(reject, new Error('no-speech')); }
+          }, NO_SPEECH_MS);
+        }
         if (typeof onReady === 'function') {
           try { onReady(); } catch (e) {}
         }
@@ -102,7 +110,8 @@ APP.speech = (function () {
       // and unreliable on iOS Safari). This lets short answers finish quickly
       // and long ones (or a long prompt read before answering) get more time.
       var SILENCE_MS = 4000;        // pause this long after last speech = done talking
-      var START_GRACE_MS = 20000;   // time allowed to start talking (reading time)
+      var START_GRACE_MS = 10000;   // time allowed to start talking
+      var NO_SPEECH_MS = 10000;     // stop if nothing is heard this long after "speak now"
       var HARD_CAP_MS = 30000;      // absolute safety net so mic never lingers
 
       var settled = false;
@@ -112,6 +121,7 @@ APP.speech = (function () {
       var lastSpeechAt = 0;
       var silenceTimer = null;
       var hardCapTimer = null;
+      var noSpeechTimer = null;
       var firstStartedAt = 0;
       var currentRecog = null;
       var captureRetried = false;
@@ -120,6 +130,8 @@ APP.speech = (function () {
       function clearTimers() {
         if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
         if (hardCapTimer) { clearTimeout(hardCapTimer); hardCapTimer = null; }
+        if (noSpeechTimer) { clearTimeout(noSpeechTimer); noSpeechTimer = null; }
+        if (readyFallbackTimer) { clearTimeout(readyFallbackTimer); readyFallbackTimer = null; }
       }
 
       function finish(fn, arg) {
@@ -153,6 +165,7 @@ APP.speech = (function () {
       }
 
       function startAttempt() {
+        if (settled) { return; }
         var recog = new SR();
         currentRecog = recog;
         recog.lang = APP.config.accentLang[accent] || 'en-US';
@@ -178,6 +191,7 @@ APP.speech = (function () {
 
         recog.onresult = function (event) {
           hasSpeech = true;
+          if (noSpeechTimer) { clearTimeout(noSpeechTimer); noSpeechTimer = null; }
           lastSpeechAt = Date.now();
           var parts = [];
           for (var i = 0; i < event.results.length; i++) {

@@ -664,7 +664,8 @@ APP.ui = (function () {
         }
       })
       .catch(function (err) {
-        APP.mascot.hide();
+        if (err && err.message === 'no-speech') { APP.mascot.show('noSpeech'); }
+        else { APP.mascot.hide(); }
         btn.disabled = false;
         btn.textContent = '🎤 Try Again';
         box.className = 'sr-result miss';

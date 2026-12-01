@@ -33,6 +33,7 @@
     back: ['back'],
     skip: ['skip'],
     listening: ['listening'],
+    noSpeech: ['confused'],
     record: ['record'],
     chill: ['chill'],
     idle: ['idle'],
