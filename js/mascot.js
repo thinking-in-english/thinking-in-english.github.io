@@ -185,10 +185,11 @@
     if (instant) { el.textContent = ''; }
   }
 
-  // ---- Inactivity (Chill after 3 min, Idle after 5 min) & leaving the app --
+  // ---- Inactivity: Chill after 90s with no interaction, replaced by Idle
+  // 90s after that. Any interaction resets the cycle. ----------------------
 
-  var CHILL_MS = 3 * 60 * 1000;
-  var IDLE_MS = 5 * 60 * 1000;
+  var CHILL_MS = 90 * 1000;
+  var IDLE_MS = CHILL_MS + 90 * 1000;
   var sticky = false, chillTimer = 0, idleTimer = 0;
 
   function armInactivity() {
@@ -208,8 +209,7 @@
     window.addEventListener(ev, onActivity, { passive: true, capture: true });
   });
 
-  // Chill appears after 3 min of no interaction and is replaced by Idle at
-  // 5 min. Going to the background clears whatever is showing, so coming back
+  // Going to the background clears whatever is showing, so coming back
   // shows only "Left Out".
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
