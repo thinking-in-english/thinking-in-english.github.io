@@ -430,5 +430,36 @@ body {
 .capy-backdrop.instant { transition: none; }
 .capy-inline { width: 160px; height: auto; margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .capy-toast { transition: opacity .2s; } }
-.capy-loading { width: min(260px, 70vw); height: auto; animation: capy-bob 1.6s ease-in-out infinite; }
+.capy-hero { position: relative; width: min(520px, 88vw); animation: capy-bob 1.6s ease-in-out infinite; }
+.capy-loading { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 18px rgba(255, 214, 102, .55)); }
+/* Light sweep clipped to the sticker's own shape. */
+.capy-shine {
+  position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: url(../img/capy/main-capy-buddy.webp) center / contain no-repeat;
+  mask: url(../img/capy/main-capy-buddy.webp) center / contain no-repeat;
+  background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.85) 50%, transparent 62%);
+  background-size: 300% 100%; background-position: 150% 0;
+  animation: capy-shine 2.6s ease-in-out infinite;
+}
+@keyframes capy-shine { 0% { background-position: 150% 0; } 60%, 100% { background-position: -50% 0; } }
+/* Twinkling 4-point stars around the sticker. */
+.sparkle {
+  position: absolute; width: 26px; height: 26px; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 20%, #ffe27a 45%, #ffb703 100%);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  transform: scale(0); animation: capy-twinkle 1.8s ease-in-out infinite;
+}
+.sparkle.s1 { top: 6%;  left: 4%;  animation-delay: 0s; }
+.sparkle.s2 { top: 14%; right: 2%; width: 34px; height: 34px; animation-delay: .5s; }
+.sparkle.s3 { top: 48%; left: -2%; width: 20px; height: 20px; animation-delay: 1s; }
+.sparkle.s4 { top: 56%; right: -1%; animation-delay: .3s; }
+.sparkle.s5 { bottom: 6%; left: 14%; width: 18px; height: 18px; animation-delay: 1.3s; }
+.sparkle.s6 { top: -2%; left: 48%; width: 22px; height: 22px; animation-delay: .8s; }
+@keyframes capy-twinkle {
+  0%, 100% { transform: scale(0) rotate(0deg); opacity: 0; }
+  50% { transform: scale(1) rotate(90deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .capy-hero, .capy-shine, .sparkle { animation: none; }
+}
 @keyframes capy-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
