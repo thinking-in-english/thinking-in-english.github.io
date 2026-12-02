@@ -604,7 +604,8 @@ APP.ui = (function () {
     var box = document.getElementById('preCheckResult');
     btn.disabled = true;
     btn.textContent = '⏳ Preparing…';
-    APP.mascot.hide(true);
+    // Stays up while the mic gets ready; onReady / the result replaces it.
+    APP.mascot.show('preparing', { sticky: true });
     box.hidden = false;
     box.className = 'sr-result';
     // Don't tell the user to speak until the recognizer is actually capturing
@@ -616,6 +617,7 @@ APP.ui = (function () {
       if (!prompt.isConnected) { return; }
       prompt.textContent = '🎙️ Speak the English sentence now.';
       btn.textContent = '🎧 Listening…';
+      APP.mascot.hide();
     }
 
     // Live feedback while talking: show what's been heard, plus a bar that

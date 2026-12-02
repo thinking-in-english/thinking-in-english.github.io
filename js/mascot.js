@@ -35,6 +35,7 @@
     back: ['back'],
     skip: ['skip'],
     listening: ['listening'],
+    preparing: ['preparing'],
     noSpeech: ['confused'],
     record: ['record'],
     chill: ['chill'],
