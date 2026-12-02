@@ -420,6 +420,14 @@ body {
 .capy-toast img { display: block; width: min(240px, 70vw); height: auto; filter: drop-shadow(0 6px 12px rgba(0,0,0,.25)); }
 .capy-toast.big img { width: min(360px, 85vw); }
 .capy-blocker { position: fixed; inset: 0; z-index: 119; }
+.capy-backdrop {
+  position: fixed; inset: 0; z-index: 118; pointer-events: none; opacity: 0;
+  background: rgba(255,255,255,.45);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: opacity .2s;
+}
+.capy-backdrop.show { opacity: 1; }
+.capy-backdrop.instant { transition: none; }
 .capy-inline { width: 160px; height: auto; margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .capy-toast { transition: opacity .2s; } }
 .capy-loading { width: min(260px, 70vw); height: auto; animation: capy-bob 1.6s ease-in-out infinite; }

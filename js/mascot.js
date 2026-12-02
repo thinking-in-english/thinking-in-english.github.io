@@ -20,13 +20,14 @@
       ['correction-oops', 'correction-try-again'],
       ['correction-worried', 'correction-nervous'],
       ['correction-pout', 'correction-hmph'],
-      ['correction-sulk', 'correction-oh-no'],
-      ['correction-you-can-do-it', 'correction-dont-give-up']
+      ['correction-sulk', 'correction-oh-no']
     ]
   };
 
   // Event -> candidate sticker files (without extension).
   var SETS = {
+    // Correct answer right after a run of wrong ones.
+    comeback: ['correction-you-can-do-it', 'correction-dont-give-up'],
     start: ['start-lets-go', 'start-ready', 'determined'],
     reveal: ['read-explaining', 'read-reading'],
     showAnswer: ['show-answer', 'show-answer-eureka'],
@@ -47,7 +48,7 @@
     leave: ['finish-see-you-next-time']
   };
 
-  var el = null, img = null, blocker = null, last = '';
+  var el = null, backdrop = null, blocker = null, last = '';
   var token = 0;          // bumps on every show/hide; stale timers check it
   var playing = false;
   var HOLD_MS = 1600;     // visible time (+ pop-in/fade ≈ 2s total)
@@ -55,12 +56,13 @@
 
   function ensure() {
     if (el) { return; }
+    // Blurs the page behind the sticker so text doesn't clash with it.
+    backdrop = document.createElement('div');
+    backdrop.className = 'capy-backdrop';
+    document.body.appendChild(backdrop);
     el = document.createElement('div');
     el.className = 'capy-toast';
     el.setAttribute('aria-hidden', 'true');
-    img = document.createElement('img');
-    img.alt = '';
-    el.appendChild(img);
     document.body.appendChild(el);
     // Swallows taps while a sticker plays before an action, so the user
     // can't trigger a second action mid-animation.
@@ -70,8 +72,14 @@
     document.body.appendChild(blocker);
   }
 
-  // ---- Preloading: a sticker is only displayed once its image is decoded,
-  // so the previous sticker never flashes while the new one downloads. -------
+  function setVisible(on, instant) {
+    [el, backdrop].forEach(function (n) {
+      n.classList.toggle('instant', !!instant);
+      n.classList.toggle('show', on);
+    });
+  }
+
+  // ---- Preloading ----------------------------------------------------------
 
   var cache = {};
   function load(name) {
@@ -82,6 +90,18 @@
       cache[name] = p.catch(function () {});
     }
     return cache[name];
+  }
+
+  // A brand-new <img> per sticker, inserted only after it has decoded. Reusing
+  // one <img> and swapping src lets the browser keep painting the previous
+  // picture until the new one is ready (worse after iOS evicts images while
+  // the app is in the background).
+  function freshImg(name) {
+    var im = new Image();
+    im.alt = '';
+    im.src = BASE + name + '.webp';
+    var p = im.decode ? im.decode() : new Promise(function (res) { im.onload = res; im.onerror = res; });
+    return p.catch(function () {}).then(function () { return im; });
   }
 
   function allNames() {
@@ -123,20 +143,19 @@
     ensure();
     var my = ++token;
     // Drop whatever is on screen right away (no fade) so it can't linger.
-    el.classList.add('instant');
-    el.classList.remove('show');
-    return load(name).then(function () {
+    setVisible(false, true);
+    el.textContent = '';
+    return freshImg(name).then(function (im) {
       if (my !== token) { return; }
-      img.src = BASE + name + '.webp';
+      el.appendChild(im);
       el.classList.toggle('big', !!opts.big);
       void el.offsetWidth;
-      el.classList.remove('instant');
-      el.classList.add('show');
+      setVisible(true, false);
       sticky = !!opts.sticky;
       if (sticky) { return; }
       return new Promise(function (resolve) {
         setTimeout(function () {
-          if (my === token) { el.classList.remove('show'); }
+          if (my === token) { setVisible(false, false); }
           setTimeout(resolve, FADE_MS);
         }, opts.ms || HOLD_MS);
       });
@@ -157,10 +176,13 @@
     return show(kind, opts).then(done, done);
   }
 
-  function hide() {
+  /** instant: remove without the fade-out (and drop the picture). */
+  function hide(instant) {
     token++;
     sticky = false;
-    if (el) { el.classList.remove('show'); }
+    if (!el) { return; }
+    setVisible(false, !!instant);
+    if (instant) { el.textContent = ''; }
   }
 
   // ---- Inactivity (Chill after 3 min, Idle after 5 min) & leaving the app --
@@ -186,12 +208,14 @@
     window.addEventListener(ev, onActivity, { passive: true, capture: true });
   });
 
-  // Nothing can be drawn while the page is hidden, so greet the user with
-  // "Left Out" when they come back from another app / tab.
+  // Chill appears after 3 min of no interaction and is replaced by Idle at
+  // 5 min. Going to the background clears whatever is showing, so coming back
+  // shows only "Left Out".
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       clearTimeout(chillTimer);
       clearTimeout(idleTimer);
+      if (!playing) { hide(true); }
     } else if (!playing) {
       show('leftOut', { ms: 2500, big: true });
       armInactivity();

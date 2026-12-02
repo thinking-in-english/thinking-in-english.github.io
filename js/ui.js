@@ -604,6 +604,7 @@ APP.ui = (function () {
     var box = document.getElementById('preCheckResult');
     btn.disabled = true;
     btn.textContent = '⏳ Preparing…';
+    APP.mascot.hide(true);
     box.hidden = false;
     box.className = 'sr-result';
     // Don't tell the user to speak until the recognizer is actually capturing
@@ -615,7 +616,6 @@ APP.ui = (function () {
       if (!prompt.isConnected) { return; }
       prompt.textContent = '🎙️ Speak the English sentence now.';
       btn.textContent = '🎧 Listening…';
-      APP.mascot.show('listening');
     }
 
     // Live feedback while talking: show what's been heard, plus a bar that
@@ -716,10 +716,15 @@ APP.ui = (function () {
       '<div style="margin-top:6px;font-weight:600">Correct answer: ' + escapeHtml(q.english) + '</div>' +
       hint;
     var s = APP.state.session;
+    var comeback = s.wrongStreak >= COMEBACK_AFTER;
     s.wrongStreak = 0;
     s.correctStreak++;
-    APP.mascot.show('correct', { level: s.correctStreak, big: s.correctStreak >= 5 });
+    if (comeback) { APP.mascot.show('comeback', { big: true }); }
+    else { APP.mascot.show('correct', { level: s.correctStreak, big: s.correctStreak >= 5 }); }
   }
+
+  // Wrong answers in a row after which a correct one gets the comeback sticker.
+  var COMEBACK_AFTER = 3;
 
   function renderPreCheckFeedback(r) {
     var box = document.getElementById('preCheckResult');

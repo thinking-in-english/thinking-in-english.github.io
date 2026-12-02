@@ -118,6 +118,14 @@ APP.utils = (function () {
    *   4. collapse homophones (too/two/to → to)
    */
   function normalizeWords(text) {
+    return normalizeTokens(text).map(function (t) { return t.norm; });
+  }
+
+  /**
+   * Same as normalizeWords, but each token also keeps the word as written
+   * (after contraction expansion) so UI messages show "where", not "wear".
+   */
+  function normalizeTokens(text) {
     var raw = String(text || '')
       .toLowerCase()
       .replace(/[^\p{L}\p{N}\s']/gu, ' ')
@@ -136,9 +144,10 @@ APP.utils = (function () {
       }
     }
     return out.map(function (w) {
-      if (NUMBER_WORDS[w]) { return NUMBER_WORDS[w]; }
-      if (HOMOPHONE_MAP[w]) { return HOMOPHONE_MAP[w]; }
-      return w;
+      var norm = w;
+      if (NUMBER_WORDS[w]) { norm = NUMBER_WORDS[w]; }
+      else if (HOMOPHONE_MAP[w]) { norm = HOMOPHONE_MAP[w]; }
+      return { norm: norm, orig: w };
     });
   }
 
@@ -168,6 +177,7 @@ APP.utils = (function () {
     getQuestionsFromLessonRange: getQuestionsFromLessonRange,
     getRandomQuestions: getRandomQuestions,
     normalizeWords: normalizeWords,
+    normalizeTokens: normalizeTokens,
     levenshtein: levenshtein
   };
 })();

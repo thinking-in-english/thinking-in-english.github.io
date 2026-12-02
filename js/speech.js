@@ -349,7 +349,8 @@ APP.speech = (function () {
   }
 
   function compareWords(targetText, recognizedText) {
-    var expected = APP.utils.normalizeWords(targetText);
+    var expectedTokens = APP.utils.normalizeTokens(targetText);
+    var expected = expectedTokens.map(function (t) { return t.norm; });
     var recognized = APP.utils.normalizeWords(recognizedText);
     var used = new Array(recognized.length);
     var matched = 0;
@@ -357,7 +358,7 @@ APP.speech = (function () {
     var missing = [];
 
     // Exact matches first (multiset), then fuzzy matches for the rest.
-    expected.forEach(function (w) {
+    expected.forEach(function (w, wi) {
       var idx = -1;
       for (var i = 0; i < recognized.length; i++) {
         if (!used[i] && recognized[i] === w) { idx = i; break; }
@@ -373,7 +374,7 @@ APP.speech = (function () {
       }
       if (bestIdx >= 0) { used[bestIdx] = true; matched++; fuzzy++; return; }
 
-      missing.push(w);
+      missing.push(expectedTokens[wi].orig);
     });
 
     var ratio = expected.length ? matched / expected.length : 0;
