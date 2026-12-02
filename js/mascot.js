@@ -14,7 +14,7 @@
       ['compliment-great', 'compliment-well-done'],
       ['compliment-cool-bro', 'compliment-go-go'],
       ['compliment-excellent', 'compliment-amazing-work'],
-      ['progress-on-a-streak']
+      ['progress-on-a-streak', 'compliment-fighting', 'compliment-keep-going']
     ],
     wrong: [
       ['correction-oops', 'correction-try-again'],
@@ -28,7 +28,7 @@
   var SETS = {
     // Correct answer right after a run of wrong ones.
     comeback: ['correction-you-can-do-it', 'correction-dont-give-up'],
-    start: ['start-lets-go', 'start-ready', 'determined'],
+    start: ['start-lets-go', 'start-ready'],
     reveal: ['read-explaining', 'read-reading'],
     showAnswer: ['show-answer', 'show-answer-eureka'],
     next: ['next'],
@@ -46,9 +46,30 @@
     mastered: ['mastered'],
     halfway: ['progress-halfway-there'],
     almost: ['progress-almost-there'],
-    finish: ['finish-you-did-it', 'finish-archived-goal', 'finish-youre-doing-great'],
-    leave: ['finish-see-you-next-time']
+    finish: ['finish-you-did-it', 'finish-archived-goal', 'finish-youre-doing-great', 'progress-level-up'],
+    leave: ['finish-see-you-next-time'],
+    // Home "Poke Capy": a random sticker not used anywhere else.
+    poke: ['angel', 'blush', 'hugging-a-heart', 'huh', 'kiss', 'love', 'naughty', 'shy',
+      'surprised', 'thinking', 'listening'],
+    pokeEnough: ['enough-playing'],
+    pokeStudy: ['go-study-now']
   };
+
+  // A long correct streak (past the last tier) rotates through the upper
+  // tiers without repeats, so long lessons don't show one sticker forever.
+  var STREAK_ROTATION = TIERS.correct[2].concat(TIERS.correct[3], TIERS.correct[4]);
+  var rotationBag = [];
+  function nextFromRotation() {
+    if (!rotationBag.length) {
+      rotationBag = STREAK_ROTATION.slice();
+      for (var i = rotationBag.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = rotationBag[i]; rotationBag[i] = rotationBag[j]; rotationBag[j] = t;
+      }
+      if (rotationBag[0] === last && rotationBag.length > 1) { rotationBag.push(rotationBag.shift()); }
+    }
+    return rotationBag.shift();
+  }
 
   var el = null, backdrop = null, blocker = null, last = '';
   var token = 0;          // bumps on every show/hide; stale timers check it
@@ -121,6 +142,10 @@
     var list = SETS[kind];
     if (TIERS[kind]) {
       var tiers = TIERS[kind];
+      if (kind === 'correct' && level > tiers.length) {
+        last = nextFromRotation();
+        return last;
+      }
       list = tiers[Math.min(Math.max((level || 1) - 1, 0), tiers.length - 1)];
     }
     if (!list) { return null; }
@@ -137,10 +162,11 @@
    * opts.ms: visible duration. opts.big: larger sticker.
    * opts.sticky: stay until the user's next interaction.
    * opts.level: streak count for escalating kinds ('correct' / 'wrong').
+   * opts.name: show this exact sticker instead of picking from `kind`.
    */
   function show(kind, opts) {
     opts = opts || {};
-    var name = pick(kind, opts.level);
+    var name = opts.name || pick(kind, opts.level);
     if (!name) { return Promise.resolve(); }
     ensure();
     var my = ++token;
@@ -226,6 +252,31 @@
 
   armInactivity();
 
+  // ---- Home "Poke Capy" ------------------------------------------------------
+  // Pokes 1-5 show distinct random stickers from SETS.poke, poke 6 says
+  // "Enough playing", later pokes say "Go study now". Starting a lesson
+  // resets the count (resetPoke).
+
+  var POKE_FREE = 5;
+  var pokeCount = 0, pokeBag = [];
+
+  function poke() {
+    pokeCount++;
+    if (pokeCount > POKE_FREE + 1) { return show('pokeStudy', { big: true }); }
+    if (pokeCount === POKE_FREE + 1) { return show('pokeEnough', { big: true }); }
+    if (pokeCount === 1) {
+      pokeBag = SETS.poke.slice();
+      for (var i = pokeBag.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = pokeBag[i]; pokeBag[i] = pokeBag[j]; pokeBag[j] = t;
+      }
+    }
+    var name = pokeBag.shift();
+    return show(null, { name: name });
+  }
+
+  function resetPoke() { pokeCount = 0; }
+
   /** Returns an <img> HTML string for inline use (e.g., completion screen). */
   function html(kind, cls) {
     var name = pick(kind);
@@ -233,5 +284,5 @@
   }
 
   window.APP = window.APP || {};
-  APP.mascot = { show: show, play: play, hide: hide, html: html };
+  APP.mascot = { show: show, play: play, hide: hide, html: html, poke: poke, resetPoke: resetPoke };
 })();

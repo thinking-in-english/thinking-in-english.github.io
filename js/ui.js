@@ -298,6 +298,7 @@ APP.ui = (function () {
     session.correctStreak = 0;
     session.wrongStreak = 0;
     APP.state.session = session;
+    APP.mascot.resetPoke();
     APP.mascot.play('start').then(function () {
       showScreen('session');
       renderCurrentQuestion();

@@ -199,10 +199,13 @@
         APP.ui.practiceAgain();
         break;
       case 'back-to-lessons':
-        APP.ui.renderLessons();
+        APP.mascot.play('leave').then(APP.ui.renderLessons);
         break;
       case 'back-to-review':
-        APP.ui.renderReviewSetup();
+        APP.mascot.play('leave').then(APP.ui.renderReviewSetup);
+        break;
+      case 'poke-capy':
+        APP.mascot.poke();
         break;
     }
   }
