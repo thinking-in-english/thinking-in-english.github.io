@@ -254,7 +254,7 @@
 
   // ---- Home "Poke Capy" ------------------------------------------------------
   // Pokes 1-5 show distinct random stickers from SETS.poke, poke 6 says
-  // "Enough playing", later pokes say "Go study now". Starting a lesson
+  // "Go study now", later pokes say "Enough playing". Starting a lesson
   // resets the count (resetPoke).
 
   var POKE_FREE = 5;
@@ -262,8 +262,8 @@
 
   function poke() {
     pokeCount++;
-    if (pokeCount > POKE_FREE + 1) { return show('pokeStudy', { big: true }); }
-    if (pokeCount === POKE_FREE + 1) { return show('pokeEnough', { big: true }); }
+    if (pokeCount > POKE_FREE + 1) { return show('pokeEnough', { big: true }); }
+    if (pokeCount === POKE_FREE + 1) { return show('pokeStudy', { big: true }); }
     if (pokeCount === 1) {
       pokeBag = SETS.poke.slice();
       for (var i = pokeBag.length - 1; i > 0; i--) {
