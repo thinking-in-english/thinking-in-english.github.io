@@ -40,6 +40,7 @@
     chill: ['chill'],
     idle: ['idle'],
     leftOut: ['left-out'],
+    welcomeBack: ['welcome-back'],
     keepPracticing: ['determined'],
     mastered: ['mastered'],
     halfway: ['progress-halfway-there'],
@@ -210,14 +211,14 @@
   });
 
   // Going to the background clears whatever is showing, so coming back
-  // shows only "Left Out".
+  // shows only "Welcome Back".
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       clearTimeout(chillTimer);
       clearTimeout(idleTimer);
       if (!playing) { hide(true); }
     } else if (!playing) {
-      show('leftOut', { ms: 2500, big: true });
+      show('welcomeBack', { ms: 2500, big: true });
       armInactivity();
     }
   });
