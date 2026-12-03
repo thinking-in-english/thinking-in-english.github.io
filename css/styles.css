@@ -106,6 +106,29 @@ body {
 .mode-desc { color: var(--ink-soft); font-size: 14px; }
 .mode-card-poke { grid-column: 1 / -1; }
 
+/* Phones: compact home so everything, including the settings button, fits
+   on one screen without the button covering the last row. */
+@media (max-width: 639px) {
+  #screen-home { gap: 12px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  #screen-home .hero { padding: 8px 8px 2px; }
+  #screen-home .mode-grid { gap: 10px; margin-top: 0; }
+  #screen-home .mode-card {
+    display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 2px;
+    align-items: center; padding: 14px 16px;
+  }
+  #screen-home .mode-emoji { grid-row: span 2; font-size: 30px; }
+  #screen-home .mode-name { font-size: 17px; }
+  #screen-home .mode-desc { font-size: 13px; }
+}
+@media (max-width: 639px) and (max-height: 620px) {
+  #screen-home { gap: 8px; padding-top: 14px; }
+  #screen-home .hero { padding: 0 8px; }
+  #screen-home .hero-title { font-size: 20px; }
+  #screen-home .mode-grid { gap: 8px; }
+  #screen-home .mode-card { padding: 10px 14px; }
+  #screen-home .toggle-row { padding: 10px 14px; }
+}
+
 /* ===== Lesson list ===== */
 .lesson-list { display: grid; gap: 12px; }
 .lesson-item {
