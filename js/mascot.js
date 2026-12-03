@@ -74,7 +74,8 @@
   var el = null, backdrop = null, blocker = null, last = '';
   var token = 0;          // bumps on every show/hide; stale timers check it
   var playing = false;
-  var HOLD_MS = 1600;     // visible time (+ pop-in/fade ≈ 2s total)
+  var HOLD_MS = 1000;     // default visible time before fading out
+  var POKE_MS = 1600;     // Poke Capy stickers stay a bit longer
   var FADE_MS = 200;
 
   function ensure() {
@@ -245,7 +246,7 @@
       clearTimeout(idleTimer);
       if (!playing) { hide(true); }
     } else if (!playing) {
-      show('welcomeBack', { ms: 2500, big: true });
+      show('welcomeBack', { big: true });
       armInactivity();
     }
   });
@@ -262,8 +263,8 @@
 
   function poke() {
     pokeCount++;
-    if (pokeCount > POKE_FREE + 1) { return show('pokeEnough', { big: true }); }
-    if (pokeCount === POKE_FREE + 1) { return show('pokeStudy', { big: true }); }
+    if (pokeCount > POKE_FREE + 1) { return show('pokeEnough', { big: true, ms: POKE_MS }); }
+    if (pokeCount === POKE_FREE + 1) { return show('pokeStudy', { big: true, ms: POKE_MS }); }
     if (pokeCount === 1) {
       pokeBag = SETS.poke.slice();
       for (var i = pokeBag.length - 1; i > 0; i--) {
@@ -272,7 +273,7 @@
       }
     }
     var name = pokeBag.shift();
-    return show(null, { name: name });
+    return show(null, { name: name, ms: POKE_MS });
   }
 
   function resetPoke() { pokeCount = 0; }
@@ -283,6 +284,8 @@
     return name ? '<img class="' + (cls || 'capy-inline') + '" alt="" src="' + BASE + name + '.webp">' : '';
   }
 
+  function isPlaying() { return playing; }
+
   window.APP = window.APP || {};
-  APP.mascot = { show: show, play: play, hide: hide, html: html, poke: poke, resetPoke: resetPoke };
+  APP.mascot = { show: show, play: play, hide: hide, html: html, poke: poke, resetPoke: resetPoke, isPlaying: isPlaying };
 })();

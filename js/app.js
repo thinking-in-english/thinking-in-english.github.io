@@ -145,10 +145,13 @@
         APP.mascot.play('showAnswer').then(APP.ui.revealAnswer);
         break;
       case 'next':
+        // On the last question this button reads "Finish" — go straight on.
+        if (APP.ui.isLastQuestion()) { APP.ui.nextQuestion(); break; }
         APP.mascot.play('next').then(APP.ui.nextQuestion);
         break;
       // Skip to next without revealing the answer.
       case 'skip-next':
+        if (APP.ui.isLastQuestion()) { APP.ui.nextQuestion(); break; }
         APP.mascot.play('skip').then(APP.ui.nextQuestion);
         break;
 

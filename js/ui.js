@@ -650,13 +650,32 @@ APP.ui = (function () {
 
     APP.speech.checkSpeech(q.english, APP.state.settings.accent, onDebug, onReady, onHeard)
       .then(function (r) {
-        btn.disabled = false;
-        btn.textContent = '🎤 Try Again';
+        // Streaks update now; the sticker plays first, then the result shows.
+        var s = APP.state.session;
+        var kind, opts;
         if (r.status === 'ok') {
-          handlePreCheckCorrect(q, r);
+          var comeback = s.wrongStreak >= COMEBACK_AFTER;
+          s.wrongStreak = 0;
+          s.correctStreak++;
+          kind = comeback ? 'comeback' : 'correct';
+          opts = comeback ? { big: true } : { level: s.correctStreak, big: s.correctStreak >= 5 };
         } else {
-          renderPreCheckFeedback(r);
+          s.correctStreak = 0;
+          s.wrongStreak++;
+          kind = 'wrong';
+          opts = { level: s.wrongStreak };
         }
+        var sticker = APP.mascot.isPlaying() ? Promise.resolve() : APP.mascot.play(kind, opts);
+        return sticker.then(function () {
+          btn.disabled = false;
+          btn.textContent = '🎤 Try Again';
+          if (currentQuestion() !== q) { return; }
+          if (r.status === 'ok') {
+            handlePreCheckCorrect(q, r);
+          } else {
+            renderPreCheckFeedback(r);
+          }
+        });
       })
       .catch(function (err) {
         if (err && err.message === 'no-speech') { APP.mascot.show('noSpeech'); }
@@ -718,12 +737,6 @@ APP.ui = (function () {
       missLine +
       '<div style="margin-top:6px;font-weight:600">Correct answer: ' + escapeHtml(q.english) + '</div>' +
       hint;
-    var s = APP.state.session;
-    var comeback = s.wrongStreak >= COMEBACK_AFTER;
-    s.wrongStreak = 0;
-    s.correctStreak++;
-    if (comeback) { APP.mascot.show('comeback', { big: true }); }
-    else { APP.mascot.show('correct', { level: s.correctStreak, big: s.correctStreak >= 5 }); }
   }
 
   // Wrong answers in a row after which a correct one gets the comeback sticker.
@@ -740,10 +753,6 @@ APP.ui = (function () {
       '<div class="sr-head">' + head + '</div>' +
       '<div>' + r.matchedCount + ' / ' + r.expectedCount + ' expected words recognized.</div>' +
       (heard ? '<div style="margin-top:6px;font-size:13px">Heard: "<em>' + escapeHtml(heard) + '</em>"</div>' : '');
-    var s = APP.state.session;
-    s.correctStreak = 0;
-    s.wrongStreak++;
-    APP.mascot.show('wrong', { level: s.wrongStreak });
   }
 
   // ---- Small DOM helpers ---------------------------------------------------
@@ -790,6 +799,7 @@ APP.ui = (function () {
     startReviewSession: startReviewSession,
     revealAnswer: revealAnswer,
     nextQuestion: nextQuestion,
+    isLastQuestion: isLastQuestion,
     recordAssessment: recordAssessment,
     toggleMastered: toggleMastered,
     setMasteredForCurrent: setMasteredForCurrent,
