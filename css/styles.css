@@ -452,6 +452,9 @@ body {
 }
 .capy-backdrop.show { opacity: 1; }
 .capy-backdrop.instant { transition: none; }
+.capy-toast.quick { transition: opacity .1s, transform .12s cubic-bezier(.3,1.6,.5,1); }
+.capy-backdrop.quick { transition: opacity .1s; }
+.capy-toast.quick.instant, .capy-backdrop.quick.instant { transition: none; }
 .capy-inline { width: 160px; height: auto; margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .capy-toast { transition: opacity .2s; } }
 .capy-hero { position: relative; width: min(520px, 88vw); animation: capy-bob 1.6s ease-in-out infinite; }

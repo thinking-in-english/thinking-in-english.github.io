@@ -77,6 +77,11 @@
   var HOLD_MS = 1000;     // default visible time before fading out
   var POKE_MS = 1600;     // Poke Capy stickers stay a bit longer
   var FADE_MS = 200;
+  // Frequent actions get a short sticker so the app doesn't feel slow.
+  var QUICK_MS = 400;
+  var QUICK_FADE_MS = 100;
+  var QUICK = { showAnswer: 1, next: 1, skip: 1, back: 1, reveal: 1, correct: 1, wrong: 1,
+    comeback: 1, record: 1, mastered: 1, leftOut: 1, keepPracticing: 1 };
 
   function ensure() {
     if (el) { return; }
@@ -176,8 +181,10 @@
     el.textContent = '';
     return freshImg(name).then(function (im) {
       if (my !== token) { return; }
+      var quick = !!QUICK[kind] && !opts.ms;
       el.appendChild(im);
       el.classList.toggle('big', !!opts.big);
+      [el, backdrop].forEach(function (n) { n.classList.toggle('quick', quick); });
       void el.offsetWidth;
       setVisible(true, false);
       sticky = !!opts.sticky;
@@ -185,8 +192,8 @@
       return new Promise(function (resolve) {
         setTimeout(function () {
           if (my === token) { setVisible(false, false); }
-          setTimeout(resolve, FADE_MS);
-        }, opts.ms || HOLD_MS);
+          setTimeout(resolve, quick ? QUICK_FADE_MS : FADE_MS);
+        }, opts.ms || (quick ? QUICK_MS : HOLD_MS));
       });
     });
   }
