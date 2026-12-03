@@ -104,11 +104,7 @@ body {
 .mode-emoji { font-size: 28px; }
 .mode-name { font-weight: 700; font-size: 18px; }
 .mode-desc { color: var(--ink-soft); font-size: 14px; }
-.mode-card-poke { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 14px; }
-.mode-card-poke .mode-name { flex: 1; }
-.mode-card-poke .mode-desc { flex-basis: 100%; padding-left: 70px; margin-top: -18px; }
-.poke-capy-img { width: 56px; height: auto; }
-.mode-card-poke:active .poke-capy-img { transform: rotate(-8deg) scale(1.1); }
+.mode-card-poke { grid-column: 1 / -1; }
 
 /* ===== Lesson list ===== */
 .lesson-list { display: grid; gap: 12px; }
