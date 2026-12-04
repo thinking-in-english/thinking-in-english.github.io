@@ -197,14 +197,14 @@ APP.ui = (function () {
   // ---- Review Multiple Lessons --------------------------------------------
 
   function renderReviewSetup() {
-    var options = APP.state.lessons.map(function (lesson) {
+    var options = APP.state.lessons.map(function (lesson, i) {
       return {
-        value: lesson.lessonNumber,
+        value: i,
         label: 'Lesson ' + lesson.lessonNumber + ' — ' + lesson.title
       };
     });
-    var first = APP.state.lessons.length ? APP.state.lessons[0].lessonNumber : 0;
-    var last = APP.state.lessons.length ? APP.state.lessons[APP.state.lessons.length - 1].lessonNumber : 0;
+    var first = 0;
+    var last = Math.max(0, APP.state.lessons.length - 1);
 
     APP.csel.setOptions('reviewFromSel', 'reviewFrom', options, first);
     APP.csel.setOptions('reviewToSel', 'reviewTo', options, last);

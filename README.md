@@ -54,6 +54,7 @@ Google Spreadsheet → Apps Script (JSON) → fetch → Frontend (GitHub Pages) 
 
 ### 1. Prepare the Google Sheet
 - Each lesson = one tab named `Lesson <number> - <topic>` (e.g. `Lesson 1 - supermarket`).
+  Sub-lessons are supported: `Lesson 2.1 - shopping`, `Lesson 2.2 - shopping`, …
 - Row 1 is a header (`Vietnamese | English`).
 - Fill Vietnamese in column A, English in column B.
 

@@ -54,7 +54,7 @@ var SheetService = (function () {
     }
 
     lessons.sort(function (a, b) {
-      return a.lessonNumber - b.lessonNumber;
+      return compareLessonNumbers_(a.lessonNumber, b.lessonNumber);
     });
 
     return {
@@ -187,16 +187,35 @@ var SheetService = (function () {
       .trim();
   }
 
+  /**
+   * "Lesson 3 - hotel" -> "3", "Lesson 2.2 - shopping" -> "2.2".
+   * Kept as a string so sub-lessons (2.1, 2.2, 2.10) stay distinct.
+   */
   function parseLessonNumber_(name) {
-    var m = name.match(/lesson\s*(\d+)/i);
-    return m ? parseInt(m[1], 10) : 0;
+    var m = name.match(/lesson\s*(\d+(?:\.\d+)*)/i);
+    return m ? m[1] : '';
+  }
+
+  /** Compare "2.2" vs "2.10" part by part (numeric), so 2.10 sorts after 2.9. */
+  function compareLessonNumbers_(a, b) {
+    var pa = String(a).split('.');
+    var pb = String(b).split('.');
+    for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
+      var x = i < pa.length ? parseInt(pa[i], 10) : -1;
+      var y = i < pb.length ? parseInt(pb[i], 10) : -1;
+      if (x !== y) {
+        return x - y;
+      }
+    }
+    return 0;
   }
 
   /**
    * "Lesson 3 - clothing store" -> "Clothing Store".
+   * "Lesson 2.2 - shopping"     -> "Shopping".
    */
   function parseLessonTitle_(name) {
-    var m = name.match(/^\s*lesson\s*\d+\s*[-–—:]?\s*(.*)$/i);
+    var m = name.match(/^\s*lesson\s*\d+(?:\.\d+)*\s*[-–—:]?\s*(.*)$/i);
     var raw = m && m[1] ? m[1].trim() : name.trim();
     if (!raw) {
       return name.trim();

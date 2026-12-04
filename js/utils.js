@@ -29,17 +29,18 @@ APP.utils = (function () {
   }
 
   /**
-   * Combine every question from an inclusive lesson-number range into ONE pool.
+   * Combine every question from an inclusive range of lesson positions
+   * (indexes into the sorted `lessons` array) into ONE pool.
+   * Positions are used instead of lesson numbers so sub-lessons like
+   * "2.1" / "2.2" are each selectable.
    * Lessons are NOT processed separately (section 15).
    */
-  function getQuestionsFromLessonRange(lessons, fromNumber, toNumber) {
-    var lo = Math.min(fromNumber, toNumber);
-    var hi = Math.max(fromNumber, toNumber);
+  function getQuestionsFromLessonRange(lessons, fromIndex, toIndex) {
+    var lo = Math.max(0, Math.min(fromIndex, toIndex));
+    var hi = Math.max(fromIndex, toIndex);
     var pool = [];
-    lessons.forEach(function (lesson) {
-      if (lesson.lessonNumber >= lo && lesson.lessonNumber <= hi) {
-        pool = pool.concat(lesson.questions);
-      }
+    lessons.slice(lo, hi + 1).forEach(function (lesson) {
+      pool = pool.concat(lesson.questions);
     });
     return pool;
   }
