@@ -281,8 +281,8 @@ APP.tts = (function () {
 
   // ---- Google Cloud TTS ---------------------------------------------------
   // Uses the user's own API key so the app owner is never billed. Audio is
-  // cached per (voice, rate, text) so the same sentence is only fetched once
-  // per session.
+  // cached per (voice, rate, text) in memory AND in IndexedDB, so each
+  // sentence is fetched (and billed) only once — even across reloads.
 
   // Curated English voice list (Neural2 & WaveNet — the natural-sounding tiers).
   var GOOGLE_VOICES = [
@@ -310,8 +310,83 @@ APP.tts = (function () {
     return null;
   }
 
-  var googleAudioCache = {}; // key -> base64 MP3
+  var googleAudioCache = {}; // key -> base64 MP3 (fast in-memory layer)
   var googleAudio = null;    // currently playing HTMLAudioElement
+
+  // ---- Persistent audio cache (IndexedDB) ----------------------------------
+  // Every helper resolves (never rejects): if IndexedDB is unavailable or
+  // fails (e.g. private mode), we just behave as if nothing was cached.
+  var IDB_NAME = 'tts-audio-cache';
+  var IDB_STORE = 'audio';
+  var dbPromise = null;
+
+  function openDb() {
+    if (dbPromise) { return dbPromise; }
+    dbPromise = new Promise(function (resolve) {
+      try {
+        if (!('indexedDB' in window)) { resolve(null); return; }
+        var req = window.indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = function () {
+          if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+            req.result.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { resolve(null); };
+        req.onblocked = function () { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+    return dbPromise;
+  }
+
+  function idbGet(key) {
+    return openDb().then(function (db) {
+      if (!db) { return null; }
+      return new Promise(function (resolve) {
+        try {
+          var req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+          req.onsuccess = function () { resolve(req.result || null); };
+          req.onerror = function () { resolve(null); };
+        } catch (e) { resolve(null); }
+      });
+    });
+  }
+
+  function idbPut(key, value) {
+    return openDb().then(function (db) {
+      if (!db) { return; }
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(value, key);
+          tx.oncomplete = function () { resolve(); };
+          tx.onerror = function () { resolve(); };
+          tx.onabort = function () { resolve(); };
+        } catch (e) { resolve(); }
+      });
+    });
+  }
+
+  // Memory -> IndexedDB -> Google. Only the last step is billed.
+  function getGoogleAudio(cacheKey, text, voice, rate, apiKey) {
+    if (googleAudioCache[cacheKey]) {
+      dbg('google: memory cache hit');
+      return Promise.resolve(googleAudioCache[cacheKey]);
+    }
+    return idbGet(cacheKey).then(function (stored) {
+      if (stored) {
+        dbg('google: saved audio hit');
+        googleAudioCache[cacheKey] = stored;
+        return stored;
+      }
+      dbg('google: fetching from Google');
+      return fetchGoogleAudio(text, voice, rate, apiKey).then(function (b64) {
+        googleAudioCache[cacheKey] = b64;
+        idbPut(cacheKey, b64);
+        return b64;
+      });
+    });
+  }
 
   var googlePlayToken = 0;   // bumped on every stop so late fetches don't play
 
@@ -334,12 +409,7 @@ APP.tts = (function () {
     var rate = options.rate || 1.0;
     var cacheKey = voiceId + '|' + rate + '|' + text;
 
-    var b64Promise = googleAudioCache[cacheKey]
-      ? Promise.resolve(googleAudioCache[cacheKey])
-      : fetchGoogleAudio(text, voice, rate, options.googleApiKey).then(function (b64) {
-          googleAudioCache[cacheKey] = b64;
-          return b64;
-        });
+    var b64Promise = getGoogleAudio(cacheKey, text, voice, rate, options.googleApiKey);
 
     stopSpeech();
     var token = googlePlayToken;
