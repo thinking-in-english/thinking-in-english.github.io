@@ -10,31 +10,6 @@ APP.tts = (function () {
   var voicesCache = [];
   var voicesChangedCb = null;
 
-  // Open the app with ?ttsdebug=1 to see TTS events on screen (handy on
-  // iPhone, where there's no console).
-  var DEBUG = /[?&]ttsdebug=1\b/.test(window.location.search);
-  var debugBox = null;
-  function dbg(msg) {
-    if (!DEBUG) { return; }
-    try { console.debug('[tts]', msg); } catch (e) {}
-    if (!debugBox) {
-      debugBox = document.createElement('pre');
-      debugBox.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:35vh;overflow:auto;' +
-        'margin:0;padding:6px 8px;background:rgba(0,0,0,.85);color:#0f0;font:11px/1.35 monospace;' +
-        'white-space:pre-wrap;z-index:99999;pointer-events:none;';
-      document.body.appendChild(debugBox);
-    }
-    var t = new Date();
-    debugBox.textContent += t.toTimeString().slice(0, 8) + ' ' + msg + '\n';
-    debugBox.scrollTop = debugBox.scrollHeight;
-  }
-
-  function engineState() {
-    var s = window.speechSynthesis;
-    return 'speaking=' + s.speaking + ' pending=' + s.pending + ' paused=' + s.paused +
-      ' voices=' + s.getVoices().length;
-  }
-
   // Tell the user once per distinct error why Google voice isn't used,
   // instead of silently falling back to the device voice.
   var googleErrorShown = {};
@@ -215,13 +190,9 @@ APP.tts = (function () {
     // If the user has configured Google Cloud TTS, prefer it — much more
     // natural than the built-in browser voices on iOS.
     if (options.googleApiKey && options.googleVoice) {
-      dbg('google: ' + options.googleVoice + ' "' + text.slice(0, 40) + '"');
-      googleSpeak(text, options).then(function () {
-        dbg('google: playing');
-      }).catch(function (err) {
+      googleSpeak(text, options).catch(function (err) {
         // Fall back to built-in TTS so a bad key doesn't leave the user silent.
         try { console.warn('[tts] Google failed, falling back:', err); } catch (e) {}
-        dbg('google FAILED: ' + ((err && (err.name + ': ' + err.message)) || err));
         reportGoogleError(err);
         localSpeak(text, options);
       });
@@ -231,28 +202,21 @@ APP.tts = (function () {
   }
 
   function localSpeak(text, options) {
-    if (!supported) { dbg('local: speechSynthesis not supported'); return false; }
+    if (!supported) { return false; }
     var voice = findVoice(options.voiceURI) || getPreferredEnglishVoice(options.accent || 'US');
     var lang = voice ? voice.lang : (APP.config.accentLang[options.accent] || 'en-US');
     var rate = options.rate || 1.0;
-    dbg('local: voice=' + (voice ? voice.name + ' [' + voice.voiceURI + ']' : 'none') +
-      ' wanted=' + (options.voiceURI || 'auto') + ' lang=' + lang + ' | ' + engineState());
 
     // Split at sentence/clause punctuation so the engine inserts a natural
     // pause between chunks — otherwise many voices read straight through
     // commas and periods, sounding flat and robotic.
     var chunks = splitIntoClauses(text);
 
-    function makeUtter(str, i) {
+    function makeUtter(str) {
       var u = new SpeechSynthesisUtterance(str);
       u.rate = rate;
       if (voice) { u.voice = voice; }
       u.lang = lang;
-      if (DEBUG) {
-        u.onstart = function () { dbg('  #' + i + ' start'); };
-        u.onend = function () { dbg('  #' + i + ' end'); };
-        u.onerror = function (e) { dbg('  #' + i + ' ERROR ' + (e && e.error)); };
-      }
       return u;
     }
 
@@ -260,8 +224,7 @@ APP.tts = (function () {
       // iOS can leave the engine paused (e.g. after the app was backgrounded);
       // queued utterances then never play until resume() is called.
       if (window.speechSynthesis.paused) { window.speechSynthesis.resume(); }
-      chunks.forEach(function (c, i) { window.speechSynthesis.speak(makeUtter(c, i)); });
-      dbg('local: queued ' + chunks.length + ' | ' + engineState());
+      chunks.forEach(function (c) { window.speechSynthesis.speak(makeUtter(c)); });
     }
 
     // Chrome bug: speak() right after cancel() sometimes never fires. Only
@@ -370,16 +333,13 @@ APP.tts = (function () {
   // Memory -> IndexedDB -> Google. Only the last step is billed.
   function getGoogleAudio(cacheKey, text, voice, rate, apiKey) {
     if (googleAudioCache[cacheKey]) {
-      dbg('google: memory cache hit');
       return Promise.resolve(googleAudioCache[cacheKey]);
     }
     return idbGet(cacheKey).then(function (stored) {
       if (stored) {
-        dbg('google: saved audio hit');
         googleAudioCache[cacheKey] = stored;
         return stored;
       }
-      dbg('google: fetching from Google');
       return fetchGoogleAudio(text, voice, rate, apiKey).then(function (b64) {
         googleAudioCache[cacheKey] = b64;
         idbPut(cacheKey, b64);
