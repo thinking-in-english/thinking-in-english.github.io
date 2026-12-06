@@ -26,7 +26,8 @@
     APP.data.loadLessons()
       .then(function () {
         clearTimeout(slowHint);
-        APP.ui.goHome();
+        // Resume the session iOS killed while the app was in the background.
+        if (!APP.ui.restoreSession()) { APP.ui.goHome(); }
       })
       .catch(function (err) {
         clearTimeout(slowHint);
@@ -97,6 +98,8 @@
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
         hiddenAt = Date.now();
+        // Save streaks/results too — iOS may kill the app while it's hidden.
+        try { APP.ui.saveSession(); } catch (e) {}
         releaseMic();
       } else if (hiddenAt) {
         var hiddenMs = Date.now() - hiddenAt;
@@ -146,12 +149,13 @@
         break;
       case 'next':
         // On the last question this button reads "Finish" — go straight on.
-        if (APP.ui.isLastQuestion()) { APP.ui.nextQuestion(); break; }
+        // A milestone question shows its own sticker, so skip this one.
+        if (APP.ui.isLastQuestion() || APP.ui.nextIsMilestone()) { APP.ui.nextQuestion(); break; }
         APP.mascot.play('next').then(APP.ui.nextQuestion);
         break;
       // Skip to next without revealing the answer.
       case 'skip-next':
-        if (APP.ui.isLastQuestion()) { APP.ui.nextQuestion(); break; }
+        if (APP.ui.isLastQuestion() || APP.ui.nextIsMilestone()) { APP.ui.nextQuestion(); break; }
         APP.mascot.play('skip').then(APP.ui.nextQuestion);
         break;
 

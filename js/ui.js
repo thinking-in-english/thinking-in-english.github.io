@@ -87,6 +87,7 @@ APP.ui = (function () {
       }).then(function (ok) {
         if (!ok) { APP.mascot.show('keepPracticing'); return; }
         endSessionCleanup();
+        clearSavedSession();
         APP.mascot.play('leftOut').then(function () {
           if (navStack.length) {
             var prev = navStack.pop();
@@ -305,14 +306,89 @@ APP.ui = (function () {
     });
   }
 
+  // ---- Session persistence -------------------------------------------------
+  // iOS often kills a Home Screen web app while it's in the background, so
+  // coming back reloads the page. The active session is saved here and
+  // restored on startup so the user lands on the same question.
+
+  var SESSION_KEY = 'englishReflex.session.v1';
+  var SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+  function saveSession() {
+    var s = APP.state.session;
+    // A finished/abandoned session stays in state; only save live ones.
+    if (!s || currentScreen !== 'session') { return; }
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        savedAt: Date.now(),
+        mode: s.mode,
+        title: s.title,
+        questions: s.questions,
+        index: s.index,
+        revealed: !!s.revealed,
+        results: s.results,
+        correctStreak: s.correctStreak,
+        wrongStreak: s.wrongStreak
+      }));
+    } catch (e) {}
+  }
+
+  function clearSavedSession() {
+    try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  }
+
+  /** @return {boolean} true when a saved session was restored. */
+  function restoreSession() {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) {}
+    if (!saved || !Array.isArray(saved.questions) || !saved.questions.length ||
+        typeof saved.index !== 'number' || saved.index < 0 || saved.index >= saved.questions.length ||
+        !(Date.now() - saved.savedAt < SESSION_MAX_AGE_MS)) {
+      clearSavedSession();
+      return false;
+    }
+    APP.state.session = {
+      mode: saved.mode,
+      title: saved.title,
+      questions: saved.questions,
+      index: saved.index,
+      revealed: false,
+      results: saved.results || {},
+      correctStreak: saved.correctStreak || 0,
+      wrongStreak: saved.wrongStreak || 0
+    };
+    // Home first so Back from the session leads there, not to Loading.
+    goHome();
+    showScreen('session');
+    renderCurrentQuestion({ restoring: true });
+    if (saved.revealed) { revealAnswer(); }
+    APP.mascot.show('welcomeBack', { big: true });
+    return true;
+  }
+
   function currentQuestion() {
     var s = APP.state.session;
     return s ? s.questions[s.index] : null;
   }
 
-  function renderCurrentQuestion() {
+  /** 'halfway' / 'almost' when the question at `index` is a milestone. */
+  function milestoneAt(index, total) {
+    if (total < 6 || index <= 0) { return null; }
+    if (index === Math.floor(total / 2)) { return 'halfway'; }
+    if (index === total - 2) { return 'almost'; }
+    return null;
+  }
+
+  /** True when moving on lands on a milestone (which shows its own sticker). */
+  function nextIsMilestone() {
+    var s = APP.state.session;
+    return !!(s && milestoneAt(s.index + 1, s.questions.length));
+  }
+
+  function renderCurrentQuestion(opts) {
     var s = APP.state.session;
     if (!s) { return; }
+    opts = opts || {};
 
     // Cleanup previous question's audio (section 30).
     APP.tts.stopSpeech();
@@ -348,11 +424,10 @@ APP.ui = (function () {
 
     resetPreCheckUI();
     resetRecordingUI();
+    saveSession();
     // Milestones react to the new question once it is on screen.
-    if (total >= 6 && s.index > 0) {
-      if (s.index === Math.floor(total / 2)) { APP.mascot.show('halfway'); }
-      else if (s.index === total - 2) { APP.mascot.show('almost'); }
-    }
+    var milestone = opts.restoring ? null : milestoneAt(s.index, total);
+    if (milestone) { APP.mascot.show(milestone); }
   }
 
   function revealAnswer() {
@@ -382,6 +457,7 @@ APP.ui = (function () {
     primary.dataset.action = 'next';
     var skip = document.getElementById('skipToNextBtn');
     if (skip) { skip.hidden = true; }
+    saveSession();
   }
 
   function isLastQuestion() {
@@ -472,6 +548,7 @@ APP.ui = (function () {
       skip.textContent = isLastQuestion() ? 'Finish' : 'Skip →';
     }
     resetPreCheckUI();
+    saveSession();
   }
 
   // ---- Completion ----------------------------------------------------------
@@ -480,6 +557,7 @@ APP.ui = (function () {
     var s = APP.state.session;
     var total = s.questions.length;
     endSessionCleanup();
+    clearSavedSession();
 
     document.getElementById('completeCount').textContent =
       total + ' / ' + total + ' questions completed.';
@@ -800,6 +878,9 @@ APP.ui = (function () {
     revealAnswer: revealAnswer,
     nextQuestion: nextQuestion,
     isLastQuestion: isLastQuestion,
+    nextIsMilestone: nextIsMilestone,
+    saveSession: saveSession,
+    restoreSession: restoreSession,
     recordAssessment: recordAssessment,
     toggleMastered: toggleMastered,
     setMasteredForCurrent: setMasteredForCurrent,
